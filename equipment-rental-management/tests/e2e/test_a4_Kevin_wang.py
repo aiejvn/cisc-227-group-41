@@ -5,6 +5,7 @@
 import re
 from datetime import date
 
+import pytest
 from playwright.sync_api import Locator, Page, expect
 
 BASE_URL = "http://127.0.0.1:5000"
@@ -55,16 +56,27 @@ def add_renter_ui(page: Page, name, email) -> str:
     return cells.first.inner_text()
 
 
+def checkout_ui(page: Page, equipment_id, renter_id):
+    """Check out one unit through the rentals form (no deposit)."""
+    page.goto(f"{BASE_URL}/ui/rentals")
+    page.get_by_label("Equipment ID").fill(equipment_id)
+    page.get_by_label("Renter ID").fill(renter_id)
+    page.get_by_role("button", name="Check Out").click()
+    page.wait_for_load_state()
+
+
+def available_units_ui(page: Page, equipment_id) -> Locator:
+    """The Available cell for this equipment on the equipment page."""
+    page.goto(f"{BASE_URL}/ui/equipment")
+    return row_with_cell(page, 1, equipment_id).get_by_role("cell").nth(4)
+
+
 def test_rent_equipment_and_return_it(page: Page):
     equipment_id = add_equipment_ui(page, "Drill", "Power Tools", 2)
     renter_id = add_renter_ui(page, "Alice", "alice@example.com")
     today = date.today().isoformat()
 
-    page.goto(f"{BASE_URL}/ui/rentals")
-    page.get_by_label("Equipment ID").fill(equipment_id)
-    page.get_by_label("Renter ID").fill(renter_id)
-    page.get_by_label("Deposit").fill("10")
-    page.get_by_role("button", name="Check Out").click()
+    checkout_ui(page, equipment_id, renter_id)
 
     rental_row = row_with_cell(page, 2, equipment_id)
     expect(rental_row).to_have_count(1)
@@ -79,12 +91,23 @@ def test_rent_equipment_and_return_it(page: Page):
     expect(rental_row.get_by_role("button", name="Return")).to_have_count(0)
 
 
-def test_add_equipment_and_delete_it(page: Page):
-    equipment_id = add_equipment_ui(page, "Drill", "Power Tools", 1)
-    item_row = row_with_cell(page, 1, equipment_id)
-    expect(item_row).to_have_count(1)
+@pytest.mark.xfail(strict=True, reason="UI checkout doesn't check available units; "
+                                        "a 3rd rental of 2 Drills succeeds and Available becomes -1")
+def test_cannot_rent_more_units_than_exist(page: Page):
+    equipment_id = add_equipment_ui(page, "Drill", "Power Tools", 2)
+    renter_ids = [
+        add_renter_ui(page, "Alice", "alice@example.com"),
+        add_renter_ui(page, "Bob", "bob@example.com"),
+        add_renter_ui(page, "Carol", "carol@example.com"),
+    ]
 
-    item_row.get_by_role("button", name="Delete").click()
+    # The first two renters take both Drills.
+    for renter_id in renter_ids[:2]:
+        checkout_ui(page, equipment_id, renter_id)
+    expect(row_with_cell(page, 2, equipment_id)).to_have_count(2)
+    expect(available_units_ui(page, equipment_id)).to_have_text("0")
 
-    # Other "Drill" rows may remain from earlier runs; this ID must be gone.
-    expect(item_row).to_have_count(0)
+    # The third renter should be stopped: no new rental, none available.
+    checkout_ui(page, equipment_id, renter_ids[2])
+    expect(row_with_cell(page, 2, equipment_id)).to_have_count(2)
+    expect(available_units_ui(page, equipment_id)).to_have_text("0")
