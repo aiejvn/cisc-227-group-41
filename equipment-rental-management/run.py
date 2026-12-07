@@ -11,4 +11,4 @@ if __name__ == "__main__":
     # The reloader is off so only one process (and one timer) runs.
     start_reminder_timer()
     
-    app.run(debug=True, use_reloader=False)
+    app.run(host="0.0.0.0", debug=True, use_reloader=False)
