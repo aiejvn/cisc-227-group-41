@@ -72,7 +72,7 @@ def available_units_ui(page: Page, equipment_id) -> Locator:
 
 
 def test_rent_equipment_and_return_it(page: Page):
-    equipment_id = add_equipment_ui(page, "Drill", "Power Tools", 2)
+    equipment_id = add_equipment_ui(page, "testA", "categoryA", 2)
     renter_id = add_renter_ui(page, "Alice", "alice@example.com")
 
     checkout_ui(page, equipment_id, renter_id)
@@ -89,14 +89,14 @@ def test_rent_equipment_and_return_it(page: Page):
 
 
 def test_cannot_rent_more_units_than_exist(page: Page):
-    equipment_id = add_equipment_ui(page, "Drill", "Power Tools", 2)
+    equipment_id = add_equipment_ui(page, "testB", "categoryB", 2)
     renter_ids = [
         add_renter_ui(page, "Alice", "alice@example.com"),
         add_renter_ui(page, "Bob", "bob@example.com"),
         add_renter_ui(page, "Carol", "carol@example.com"),
     ]
 
-    # The first two renters take both Drills.
+    # The first two renters take both testB units.
     for renter_id in renter_ids[:2]:
         checkout_ui(page, equipment_id, renter_id)
     expect(row_with_cell(page, 2, equipment_id)).to_have_count(2)
