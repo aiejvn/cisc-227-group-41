@@ -86,7 +86,7 @@ CI (`--ignore=tests/e2e`), so run them by hand:
 
 Because the server keeps its in-memory data between test runs, records from
 previous runs pile up. For a clean slate, stop the container (Ctrl+C) and run
-the same `docker run --rm ...` command again.
+the same `docker run --rm ...` command again. A clean slate is necessary for consistent test performance.
 
 ### Data does not persist
 
