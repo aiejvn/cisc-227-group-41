@@ -88,8 +88,6 @@ def test_rent_equipment_and_return_it(page: Page):
     expect(rental_row.get_by_role("button", name="Return")).to_have_count(0)
 
 
-@pytest.mark.xfail(strict=True, reason="UI checkout doesn't check available units; "
-                                        "a 3rd rental of 2 Drills succeeds and Available becomes -1")
 def test_cannot_rent_more_units_than_exist(page: Page):
     equipment_id = add_equipment_ui(page, "Drill", "Power Tools", 2)
     renter_ids = [

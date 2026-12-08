@@ -23,25 +23,33 @@ The API runs at `http://127.0.0.1:5000`.
 - [Docker](https://docs.docker.com/get-docker/) (Docker Desktop on Windows/macOS)
 - Python 3.10+ on the host, only needed for running the E2E tests
 
-### Build, run, stop
+### Option A: build locally
 
 The `Dockerfile` is at the **repository root** (one level above this folder),
 so build from there:
 
 ```bash
 # from the repo root
-docker build -t kyjvn/cisc327-a4 .
-
-# start in the background and publish port 5000
-docker run -d -p 5000:5000 --name cisc327-a4 kyjvn/cisc327-a4
-
-# view logs (return reminders are logged here)
-docker logs -f cisc327-a4
-
-# stop, then remove so the name can be reused by the next `docker run`
-docker stop cisc327-a4
-docker rm cisc327-a4
+docker build -t cisc327-a4 .
+docker run --rm -p 5000:5000 cisc327-a4
 ```
+
+### Option B: use the public image
+
+A prebuilt image is on Docker Hub:
+[kyjvn/cisc327-a4](https://hub.docker.com/repository/docker/kyjvn/cisc327-a4/general).
+No clone or build needed:
+
+```bash
+docker pull kyjvn/cisc327-a4
+docker run --rm -p 5000:5000 kyjvn/cisc327-a4
+```
+
+### Stopping
+
+Both `docker run` commands run in the foreground, and the app's logs (including
+return reminders) print to the terminal. Press **Ctrl+C** to stop. `--rm`
+deletes the container when it stops, so there is nothing to clean up.
 
 ### Exposed ports
 
@@ -77,14 +85,14 @@ CI (`--ignore=tests/e2e`), so run them by hand:
    ```
 
 Because the server keeps its in-memory data between test runs, records from
-previous runs pile up. For a clean slate, restart the container
-(`docker stop cisc327-a4 && docker rm cisc327-a4`, then `docker run ...` again).
+previous runs pile up. For a clean slate, stop the container (Ctrl+C) and run
+the same `docker run --rm ...` command again.
 
 ### Data does not persist
 
-All data lives **in memory** inside the container's Python process. Stopping or
-removing the container (or restarting it) wipes all equipment, renters, and
-rentals. There is no volume to mount because nothing is written to disk.
+All data lives **in memory** inside the container's Python process. Stopping the
+container (which also removes it, because of `--rm`) wipes all equipment,
+renters, and rentals. There is no volume to mount because nothing is written to disk.
 
 ## Web UI
 
