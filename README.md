@@ -1,4 +1,4 @@
-\# Equipment Rental Management (ERM)
+# Equipment Rental Management (ERM)
 
 A small Flask REST API for tracking equipment, renters, and rentals. Data is
 stored **in memory** (plain Python objects, no database) and is reset every
