@@ -139,6 +139,13 @@ def rentals_page():
                     warnings = store.reminder_warnings,
                     error = "This equipment is out of service and cannot be rented",
                 ), 409
+            if item.available_units <= 0:
+                return render_template(
+                    "rentals.html", 
+                    rentals = store.rentals.values(),
+                    warnings = store.reminder_warnings,
+                    error = "All copies of this equipment are in use and cannot be rented",
+                ), 409
             try:
                 deposit_amount = float(request.form.get("deposit_amount") or 0.0)
             except ValueError:

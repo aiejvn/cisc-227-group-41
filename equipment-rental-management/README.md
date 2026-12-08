@@ -16,6 +16,75 @@ python run.py
 
 The API runs at `http://127.0.0.1:5000`.
 
+## Running with Docker
+
+### Prerequisites
+
+- [Docker](https://docs.docker.com/get-docker/) (Docker Desktop on Windows/macOS)
+- Python 3.10+ on the host, only needed for running the E2E tests
+
+### Build, run, stop
+
+The `Dockerfile` is at the **repository root** (one level above this folder),
+so build from there:
+
+```bash
+# from the repo root
+docker build -t kyjvn/cisc327-a4 .
+
+# start in the background and publish port 5000
+docker run -d -p 5000:5000 --name cisc327-a4 kyjvn/cisc327-a4
+
+# view logs (return reminders are logged here)
+docker logs -f cisc327-a4
+
+# stop, then remove so the name can be reused by the next `docker run`
+docker stop cisc327-a4
+docker rm cisc327-a4
+```
+
+### Exposed ports
+
+| Container port | Host port | Used for |
+|---|---|---|
+| `5000` | `5000` | Flask app: Web UI (`/`, `/ui/*`) and JSON API |
+
+`EXPOSE 5000` in the Dockerfile only documents the port; `-p 5000:5000` is what
+makes it reachable at `http://127.0.0.1:5000` on the host. To use a different
+host port, change the left side (e.g. `-p 8080:5000`), but note the E2E tests
+expect port `5000`.
+
+## E2E Tests (Playwright)
+
+The E2E tests in `tests/e2e/` drive the Web UI in a real browser against a
+running server at `http://127.0.0.1:5000`. They are **not** run by `pytest` in
+CI (`--ignore=tests/e2e`), so run them by hand:
+
+1. Start the app, either with Docker (above) or `python run.py`.
+2. From `equipment-rental-management/`, install dependencies and the browser
+   once:
+
+   ```bash
+   pip install -r requirements.txt
+   playwright install chromium
+   ```
+
+3. Run the tests:
+
+   ```bash
+   pytest tests/e2e
+   # watch the browser: pytest tests/e2e --headed
+   ```
+
+Because the server keeps its in-memory data between test runs, records from
+previous runs pile up. For a clean slate, restart the container
+(`docker stop cisc327-a4 && docker rm cisc327-a4`, then `docker run ...` again).
+
+### Data does not persist
+
+All data lives **in memory** inside the container's Python process. Stopping or
+removing the container (or restarting it) wipes all equipment, renters, and
+rentals. There is no volume to mount because nothing is written to disk.
 
 ## Web UI
 
