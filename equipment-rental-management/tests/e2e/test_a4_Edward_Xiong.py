@@ -165,3 +165,49 @@ def test_change_equipment_service_status(page: Page):
     rental_row = row_with_cell(page, 2, equipment_id)
     expect(rental_row).to_have_count(1)
     expect(rental_row.get_by_role("cell").nth(2)).to_have_text(renter_id)
+    
+
+
+# E2E Member B Test 2
+def test_cannot_rent_equipment_with_nonexistent_renter(page: Page):
+    """ A deleted Renter ID (or any number) can be used to rent out equipment. 
+    Make sure rentals check to see if the Renter ID used actaully exists."""
+    
+    # Create equipment with one available unit
+    equipment_id = add_equipment_ui(page, "Bike", "Land Gear", 1)
+
+    # Create a renter and record their ID
+    renter_id = add_renter_ui(page, "Sammy", "sammy@example.com")
+
+    # Delete the renter in the Renters page
+    page.goto(f"{BASE_URL}/ui/renters")
+    renter_row = row_with_cell(page, 1, renter_id)
+    renter_row.get_by_role("button", name="Delete").click()
+
+    # Verify that the renter has been removed
+    expect(row_with_cell(page, 1, renter_id)).to_have_count(0)
+
+    # Attempt to rent the equipment using the deleted renter's ID
+    page.goto(f"{BASE_URL}/ui/rentals")
+    page.get_by_label("Equipment ID").fill(equipment_id)
+    page.get_by_label("Renter ID").fill(renter_id)
+    page.get_by_role("button", name = "Check Out").click()
+
+    # Verify that the system rejects the checkout
+    expect(page.locator("p.error")).to_have_text("The selected renter does not exist.")
+
+    # Verify that no rental was created
+    page.goto(f"{BASE_URL}/ui/rentals")
+
+    rental_rows = page.get_by_role("row").filter(
+        has=page.locator(
+            "td:nth-child(2)",
+            has_text=re.compile(rf"^{re.escape(equipment_id)}$")
+        )
+    )
+    expect(rental_rows).to_have_count(0)
+
+    # Verify that the available equipment unit-count is unchanged
+    page.goto(f"{BASE_URL}/ui/equipment")
+    available_cell = row_with_cell(page, 1, equipment_id).get_by_role("cell").nth(4)
+    expect(available_cell).to_have_text("1")
