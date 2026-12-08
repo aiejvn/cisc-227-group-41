@@ -2,7 +2,7 @@
 
 A small Flask REST API for tracking equipment, renters, and rentals. Data is
 stored **in memory** (plain Python objects, no database) and is reset every
-time the app restarts — this project is meant to run before you've covered
+time the app restarts. This project is meant to run before you've covered
 databases.
 
 ## Setup
@@ -22,6 +22,7 @@ The API runs at `http://127.0.0.1:5000`.
 
 - [Docker](https://docs.docker.com/get-docker/) (Docker Desktop on Windows/macOS)
 - Python 3.10+ on the host, only needed for running the E2E tests
+- Playwright for Python and the Chromium Browser, for browser-based testing
 
 ### Option A: build locally
 
