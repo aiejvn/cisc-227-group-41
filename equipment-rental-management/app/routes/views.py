@@ -130,6 +130,16 @@ def rentals_page():
         equipment_id = int(request.form["equipment_id"])
         renter_id = int(request.form["renter_id"])
         item = store.equipment.get(equipment_id)
+        
+        # Validate the renter exists before creating a rental
+        renter = store.renters.get(renter_id)
+        
+        if renter is None:
+            return render_template("rentals.html", rentals = store.rentals.values(),
+                                   warnings = store.reminder_warnings, 
+                                   error = "The selected renter does not exist.", 
+                                   ), 404
+        
         if item is not None:
             # Prevent checkout of equipment that is out of service
             if not item.is_available:
